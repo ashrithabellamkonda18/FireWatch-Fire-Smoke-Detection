@@ -1,120 +1,172 @@
-# 🔥 FireWatch
-**A Lightweight Deep Learning Framework for Real-Time Fire and Smoke Detection in General Environments**
+# 🔥 FireWatch – AI-Based Fire and Smoke Detection
 
-YOLOv8n + OpenCV + Streamlit. Runs fully on **CPU** (no NVIDIA GPU needed).
+An AI-powered fire and smoke detection system built using **YOLOv8, Computer Vision, OpenCV, and Streamlit**. FireWatch analyzes images, videos, and webcam input to identify potential fire and smoke incidents and display detection results through an interactive dashboard.
 
-## What is in this folder
-```
-FireWatch/
-├── app.py            Streamlit dashboard (image / video / webcam / evaluation)
-├── train.py          Fine-tunes YOLOv8n on the Roboflow dataset -> best.pt
-├── evaluate.py       Computes REAL precision, recall, F1, mAP@0.5, confusion matrix, speed
-├── best.pt           YOUR trained model (created by train.py - not included yet)
-├── requirements.txt
-├── dataset/          Extract the Roboflow YOLOv8 download here
-├── models/           Optional spare model files
-├── utils/            detector.py, history.py, dataset.py
-└── outputs/          Processed images, metrics.json, confusion matrix
-```
+## 🚀 Project Overview
 
-> **Important:** `best.pt` is not in the zip. A fire detector must be trained on the
-> fire/smoke dataset first (Step 3). Nothing in this project shows made-up results:
-> the Evaluation page stays empty until you run `evaluate.py`.
+FireWatch aims to support early identification of fire and smoke using deep learning-based object detection.
 
----
-## Step 0 - Requirements
-* Python **3.10 or 3.11** (check: `python --version`). Python 3.12+ may have PyTorch issues.
-* VS Code with the Python extension.
+The system uses a trained YOLOv8s model to detect two classes:
 
-## Step 1 - Open the project and install libraries
-Open the `FireWatch` folder in VS Code (File > Open Folder), then open a terminal (Ctrl+`).
+- 🔥 Fire
+- 💨 Smoke
 
-**Windows**
-```
-python -m venv venv
-venv\Scripts\activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
-```
-**macOS / Linux**
-```
-python3 -m venv venv
-source venv/bin/activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
-```
-The first `pip install torch ...` line installs the CPU-only PyTorch (no CUDA).
+Detected objects are displayed with bounding boxes and confidence scores.
 
-## Step 2 - Download and check the dataset
-1. Open the Roboflow dataset link from your assignment sheet ("Fire and Smoke Detection", 6,391 images).
-2. Choose a version > **Download Dataset** > format **YOLOv8** > download the zip.
-3. Extract it **into the `dataset/` folder** so you see `dataset/data.yaml`, `dataset/train/`, `dataset/valid/`, `dataset/test/`.
-4. Verify classes and labels:
-```
-python utils/dataset.py dataset
-```
-It prints the class names, images per split and boxes per class.
-* If you see two classes (fire and smoke) the app detects them separately.
-* If there is only **one** class, fire and smoke are combined - write this as a limitation in your report.
+## ✨ Key Features
 
-## Step 3 - Get a trained model (best.pt)
-**Option A - Google Colab (recommended, ~15-30 min, free GPU).** Training on a laptop CPU can take hours.
-1. Go to colab.research.google.com > New notebook > Runtime > Change runtime type > **T4 GPU**.
-2. Upload the `FireWatch` folder (with the dataset inside) to Colab, or upload the dataset zip and unzip it into `FireWatch/dataset`.
-3. Run:
-```
-!pip install ultralytics
-%cd FireWatch
-!python train.py --epochs 50 --imgsz 640 --batch 16 --device 0
-```
-4. Download `best.pt` and put it in your local `FireWatch/` folder (next to `app.py`).
+- **Image Analysis:** Upload an image and detect fire or smoke.
+- **Video Analysis:** Analyze video input and visualize detected objects.
+- **Webcam Detection:** Perform detection using a connected webcam.
+- **Model Evaluation:** View available model evaluation results.
+- **Incident History:** Review recorded detection events.
+- **Adjustable Detection Settings:** Configure confidence threshold and inference image size.
+- **GPU Support:** Uses CUDA when a compatible GPU is available; otherwise, it can use CPU.
 
-**Option B - train on your laptop CPU (slow).** Use a smaller image size, fewer epochs, and optionally a fraction of the data:
-```
-python train.py --epochs 15 --imgsz 416 --batch 8 --fraction 0.3
-```
-`train.py` copies the best weights to `best.pt` automatically.
+## 🧠 Technology Stack
 
-> `yolov8n.pt` (downloaded automatically) is only the *starting* weights - not a fire detector.
-
-## Step 4 - Evaluate (real numbers for your report)
-```
-python evaluate.py
-```
-Prints and saves precision, recall, F1-score, mAP@0.5, mAP@0.5:0.95, per-class results and inference time to `outputs/metrics.json`, plus `outputs/confusion_matrix.png`. Metrics use the test split (or validation split if there is no test split). Use these exact numbers in your report and slides.
-
-## Step 5 - Run the dashboard
-```
-streamlit run app.py
-```
-The browser opens at http://localhost:8501.
-* **Image:** upload, see boxes + confidence, banner, download processed image.
-* **Video:** upload, press *Start detection*. Raise "Process every Nth frame" if it is slow.
-* **Webcam:** snapshot, or live stream (tick the box; untick to stop).
-* **Model evaluation:** shows the metrics from Step 4.
-* **Incident history:** table at the bottom, downloadable as CSV.
-* Banners: green = normal, orange = smoke, red = fire.
-
-Take screenshots of each page for your report and presentation.
-
----
-## Troubleshooting
-| Problem | Fix |
+| Component | Technology |
 |---|---|
-| `Model file not found: best.pt` | Finish Step 3 and put `best.pt` next to `app.py`. |
-| `ModuleNotFoundError: ultralytics` | Activate the venv, then `pip install -r requirements.txt`. |
-| `streamlit` not recognised | Use `python -m streamlit run app.py`. |
-| `data.yaml not found` | Extract the dataset so `dataset/data.yaml` exists (not `dataset/dataset/data.yaml`). |
-| Dataset path errors in training | `train.py` rewrites paths into `dataset/data_fixed.yaml` automatically. |
-| Training very slow | Use Colab (Step 3A) or lower `--imgsz`, `--epochs`, add `--fraction 0.3`. |
-| Out-of-memory / laptop freezes | Use `--batch 4` and `--imgsz 320`. |
-| Webcam will not open | Close Zoom/Teams/Camera app; allow camera permission; use the Snapshot tab instead. |
-| Video is slow | Increase "Process every Nth frame" or lower inference size in the sidebar. |
-| Nothing detected | Lower the confidence slider (e.g. 0.15); check your training results. |
-| Port already in use | `streamlit run app.py --server.port 8502`. |
+| Programming Language | Python |
+| Deep Learning | YOLOv8 |
+| Computer Vision | OpenCV |
+| Dashboard | Streamlit |
+| Image Processing | Pillow, NumPy |
+| Data Handling | Pandas |
+| Model Framework | PyTorch |
+| Model Utilities | Ultralytics |
 
-## Honest limitations (use in your report)
-* Accuracy depends entirely on the quality of the single Roboflow dataset and how long you train.
-* Small/distant flames, sunsets, red lights and fog can cause false alarms or misses.
-* CPU inference is real-time only at small image sizes; video uses frame skipping.
-* Webcam live mode processes the default camera (index 0) only.
+## 🏗️ Project Structure
+
+```text
+FireWatch-Fire-Smoke-Detection/
+│
+├── app.py
+├── firewatch_cnn_app.py
+├── best_yolov8s.pt
+├── best.pt
+├── best (1).pt
+├── yolov8s.pt
+├── yolov8n.pt
+│
+├── utils/
+│   ├── __init__.py
+│   ├── detector.py
+│   ├── dataset.py
+│   └── history.py
+│
+├── train.py
+├── train_local.py
+├── train_cnn.py
+├── evaluate.py
+├── evaluate_local.py
+├── test_video.py
+│
+├── requirements.txt
+├── data.yaml
+├── Data_dfire_yaml.txt
+└── README.md
+```
+
+## ⚙️ Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/ashrithabellamkonda18/FireWatch-Fire-Smoke-Detection.git
+```
+
+### 2. Open the project folder
+
+```bash
+cd FireWatch-Fire-Smoke-Detection
+```
+
+### 3. Create a virtual environment
+
+```bash
+python -m venv venv
+```
+
+Activate it on Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 4. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Run the application
+
+```bash
+python -m streamlit run app.py
+```
+
+Open the local URL displayed in your terminal, usually:
+
+```text
+http://localhost:8501
+```
+
+**Important:** The main dashboard expects `best_yolov8s.pt` in the project root directory. Make sure the model weights are available before launching the application.
+
+## 📊 Model and Evaluation
+
+The main FireWatch dashboard uses the trained YOLOv8s model.
+
+The project also includes scripts for model training and evaluation:
+
+- `train.py` – YOLOv8n training workflow.
+- `train_local.py` – Local YOLOv8s training workflow.
+- `evaluate.py` – Evaluation workflow for `best.pt`.
+- `evaluate_local.py` – Evaluation workflow for `best_yolov8s.pt`.
+
+Evaluation can include:
+
+- Precision
+- Recall
+- F1-score
+- Mean Average Precision (mAP)
+- Confusion Matrix
+- Inference time
+
+Actual evaluation results should be reported from the corresponding evaluation output.
+
+## 🔍 How It Works
+
+1. The user provides an image, video, or webcam input.
+2. The input is processed using OpenCV and the required image-processing utilities.
+3. The trained YOLOv8s model performs object detection.
+4. Fire and smoke detections are identified with confidence scores.
+5. The dashboard displays the annotated output and detection summary.
+6. Detection events can be reviewed through incident history.
+
+## ⚠️ Limitations
+
+- Detection performance depends on the quality and diversity of training data.
+- Smoke, fog, lighting conditions, and distant flames may affect predictions.
+- Model predictions should not replace professional fire safety systems.
+- Detection results should be verified before taking action.
+
+## 🔮 Future Enhancements
+
+- Real-time CCTV integration.
+- Automated emergency notifications.
+- Improved detection under different environmental conditions.
+- Cloud-based monitoring and incident reporting.
+- Further model optimization for faster inference.
+
+## 👩‍💻 Project Information
+
+**Project:** FireWatch – AI-Based Fire and Smoke Detection  
+**Domain:** Artificial Intelligence and Machine Learning  
+**Primary Model:** YOLOv8s  
+**Application:** Streamlit Dashboard
+
+---
+
+*FireWatch is developed as an academic deep learning project to explore practical applications of computer vision for fire and smoke detection.*
